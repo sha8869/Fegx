@@ -1,0 +1,19 @@
+Received: from mail.acmecorp.example (mail.acmecorp.example [203.0.113.10])
+    by mx.company.example with ESMTPS id abc123; Mon, 14 Dec 2026 09:30:00 +0530
+Authentication-Results: mx.company.example; spf=pass smtp.mailfrom=acmecorp.example; dkim=pass header.d=acmecorp.example; dmarc=pass header.from=acmecorp.example
+From: vikram.joshi@acmecorp.example
+To: finance@company.example
+Return-Path: <vikram.joshi@acmecorp.example>
+Reply-To: vikram.joshi@acmecorp.example
+Subject: Q4 Budget Review Agenda
+
+Hi Team,
+
+Attached is the agenda for next Tuesday's quarterly budget review meeting.
+We will cover department travel expenses, cloud hosting forecasts, and equipment maintenance budgets for Q1.
+
+Please bring your department notes to Conference Room 2.
+
+Regards,
+Vikram Joshi
+Operations Lead

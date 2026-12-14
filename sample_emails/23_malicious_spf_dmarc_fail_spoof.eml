@@ -1,0 +1,18 @@
+Received: from unknown-relay.badnet.invalid ([185.220.101.45])
+    by mx.company.example with ESMTP id xyz999; Mon, 14 Dec 2026 10:15:00 +0530
+Authentication-Results: mx.company.example; spf=fail smtp.mailfrom=badnet.invalid; dkim=fail header.d=badnet.invalid; dmarc=fail header.from=company.example
+From: finance-director@company.example
+Return-Path: <bounce@badnet.invalid>
+Reply-To: wire-confirm@offshore-pay.invalid
+To: accounts@company.example
+Subject: Urgent Wire Transfer Authorization Needed Immediately
+
+Hello,
+
+Please process an urgent wire transfer of ₹7,50,000 today to the updated vendor bank account below.
+This payment is strictly confidential and must be completed before bank closing hours. Do not call to confirm as I am traveling.
+
+Reply to wire-confirm@offshore-pay.invalid once transferred.
+
+Regards,
+Finance Director

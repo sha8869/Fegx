@@ -1,0 +1,12 @@
+From: admin@sso-mfa-security.invalid
+To: dev@company.example
+Subject: Mandatory MFA Re-Enrollment - Scan QR Code Immediately
+
+Hi Dev,
+
+Your multi-factor authentication token is scheduled for deactivation in 1 hour due to a server migration.
+Scan the attached QR code right now or open http://sso-mfa-rebind.invalid/auth to re-enter your corporate username and password and prevent account lockout.
+
+Simulated Attachment: MFA_Rebind_QR_Code.png
+
+IT Security Operations

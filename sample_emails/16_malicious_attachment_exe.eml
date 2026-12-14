@@ -1,0 +1,13 @@
+From: dispatch@express-courier-track.invalid
+To: abhi@company.example
+Subject: Failed Parcel Delivery - Action Required Today
+
+Dear Customer,
+
+We could not deliver your package due to an incomplete address.
+Please open the attached shipping label immediately to reschedule your delivery before the parcel is returned.
+
+Simulated Attachment: Shipping_Invoice_Label.exe
+
+Regards,
+Express Courier Dispatch

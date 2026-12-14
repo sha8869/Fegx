@@ -1,0 +1,13 @@
+From: billing@trusted-supplier.example
+Reply-To: payments@supplier-settlements.invalid
+To: accounts@company.example
+Subject: Overdue Invoice #INV-9981 - Updated Bank Details
+
+Dear Accounts Team,
+
+Our bank account has changed due to an audit. Please remit the overdue invoice amount of ₹2,40,000 today to our updated bank account details immediately so your services are not suspended.
+
+Reply directly to payments@supplier-settlements.invalid with the wire transfer confirmation receipt.
+
+Regards,
+Supplier Billing

@@ -1,0 +1,14 @@
+From: security-notice@microsoft-365-alert.invalid
+To: arjun@company.example
+Subject: Unusual Sign-In Activity Detected on Your Mailbox
+
+Hi Arjun,
+
+Our automated security monitor detected an unauthorized sign-in attempt on your corporate mailbox from an unrecognized device.
+To prevent immediate account suspension and mailbox lockout, review your session and verify your account credentials now:
+
+http://198.51.100.77/office365/verify-session
+
+If you do not complete verification within 30 minutes, access will be revoked.
+
+Microsoft Security Response
