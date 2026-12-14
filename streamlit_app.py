@@ -23,6 +23,13 @@ from backend.modules.m4_origin import analyze_origin
 from backend.modules.m5_graph_stub import correlate_campaign_stub
 from backend.modules.m6_fusion import compute_verdict
 
+
+def render_html(markup: str) -> None:
+    """Render raw HTML safely in Streamlit without CommonMark 4-space code-block glitches."""
+    cleaned = "\n".join(line.lstrip() for line in markup.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
 # ---------------------------------------------------------------------------
 # Page Config & Exact Local White Card Styling
 # ---------------------------------------------------------------------------
@@ -33,11 +40,11 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-st.markdown(
+render_html(
     """
     <style>
-      /* Force clean light/white look matching local frontend/index.html */
-      .stApp {
+      /* Force clean light/white look matching local frontend/index.html even if browser is in dark mode */
+      .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
         background-color: #f1f5f9 !important;
         color: #1e293b !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -47,6 +54,23 @@ st.markdown(
         max-width: 980px !important;
         padding-top: 1.2rem !important;
         padding-bottom: 3rem !important;
+      }
+
+      /* Inline code badges (fixes dark code chips in dark mode) */
+      code {
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 1px 6px !important;
+        border-radius: 4px !important;
+        font-size: 12px !important;
+      }
+
+      /* Widget labels (fixes faint light-gray labels on white background) */
+      [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p, label {
+        color: #334155 !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
       }
 
       /* Topbar matching local indigo gradient */
@@ -82,11 +106,11 @@ st.markdown(
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
       }
       .card-h2 { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 4px 0; }
-      .card-h3 { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0; }
-      .card-h4 { font-size: 13.5px; font-weight: 700; color: #334155; margin: 12px 0 6px 0; }
+      .card-h3 { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0; }
+      .card-h4 { font-size: 13.5px; font-weight: 700; color: #334155; margin: 14px 0 6px 0; }
       .hint { font-size: 13px; color: #64748b; margin: 0 0 10px 0; }
 
-      /* Clean white Streamlit widget overrides */
+      /* Clean white Streamlit widget overrides (Selectbox, File Uploader, Textarea, Buttons) */
       div[data-testid="stVerticalBlockBorderWrapper"] {
         background: #ffffff !important;
         border: 1px solid #cbd5e1 !important;
@@ -94,18 +118,85 @@ st.markdown(
         padding: 16px 18px !important;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
       }
-      textarea {
+
+      /* Selectbox light theme */
+      div[data-baseweb="select"] > div {
         background-color: #ffffff !important;
         color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+      }
+      div[data-baseweb="select"] span,
+      div[data-baseweb="select"] input,
+      div[data-baseweb="select"] svg {
+        color: #0f172a !important;
+        fill: #475569 !important;
+      }
+      div[data-baseweb="popover"],
+      div[data-baseweb="popover"] ul,
+      ul[data-testid="stSelectboxVirtualDropdown"] {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      li[role="option"] {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+      }
+      li[role="option"]:hover, li[role="option"][aria-selected="true"] {
+        background-color: #eff6ff !important;
+        color: #1d4ed8 !important;
+      }
+
+      /* File uploader light theme */
+      [data-testid="stFileUploader"] section,
+      [data-testid="stFileUploaderDropzone"] {
+        background-color: #f8fafc !important;
+        border: 1px dashed #94a3b8 !important;
+        border-radius: 6px !important;
+        color: #334155 !important;
+      }
+      [data-testid="stFileUploaderDropzone"] span,
+      [data-testid="stFileUploaderDropzone"] small,
+      [data-testid="stFileUploaderDropzone"] p,
+      [data-testid="stFileUploaderDropzone"] div {
+        color: #475569 !important;
+      }
+      [data-testid="stFileUploaderDropzone"] button,
+      [data-testid="stBaseButton-secondary"] {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        font-weight: 600 !important;
+      }
+      [data-testid="stFileUploaderDropzone"] button:hover {
+        background-color: #f1f5f9 !important;
+        border-color: #94a3b8 !important;
+      }
+
+      /* Textarea light theme */
+      [data-testid="stTextArea"] > div,
+      [data-testid="stTextArea"] > div > div {
+        background-color: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        border-radius: 6px !important;
+      }
+      [data-testid="stTextArea"] textarea {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        caret-color: #2563eb !important;
         font-family: Consolas, Menlo, monospace !important;
         font-size: 12.5px !important;
         border: 1px solid #cbd5e1 !important;
         border-radius: 6px !important;
       }
-      div[data-baseweb="select"] > div {
-        background-color: #ffffff !important;
-        border-color: #cbd5e1 !important;
+      [data-testid="stTextArea"] textarea:focus {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
       }
+
+      /* Buttons */
       .stButton > button[kind="primary"] {
         background-color: #2563eb !important;
         border-color: #1d4ed8 !important;
@@ -117,11 +208,14 @@ st.markdown(
         background-color: #1d4ed8 !important;
       }
       .stButton > button[kind="secondary"], .stDownloadButton > button {
-        background-color: #f8fafc !important;
+        background-color: #ffffff !important;
         border: 1px solid #cbd5e1 !important;
         color: #1e293b !important;
         font-weight: 600 !important;
         border-radius: 6px !important;
+      }
+      .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover {
+        background-color: #f1f5f9 !important;
       }
 
       /* Verdict Banner */
@@ -138,10 +232,10 @@ st.markdown(
       .verdict-benign .verdict-heading { color: #047857; }
       .verdict-score {
         font-size: 22px; font-weight: 800; white-space: nowrap; color: #0f172a;
-        padding: 6px 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.85);
+        padding: 6px 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.9);
         border: 1px solid rgba(15, 23, 42, 0.08);
       }
-      .meta { font-size: 12px; color: #475569; margin-top: 4px; }
+      .meta { font-size: 12px; color: #475569; margin-top: 5px; }
 
       /* 4-Step Pipeline Visualizer */
       .pipeline-grid {
@@ -161,28 +255,28 @@ st.markdown(
       .done-neutral { border-color: #6366f1; background: #eef2ff; }
       .step-badge {
         display: inline-block; font-size: 11px; font-weight: 700;
-        padding: 1px 7px; border-radius: 4px; background: rgba(255,255,255,0.8);
+        padding: 1px 7px; border-radius: 4px; background: rgba(255,255,255,0.85);
         color: #334155; margin-bottom: 5px;
       }
       .step-title { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 3px; }
       .step-info { font-size: 12px; color: #475569; line-height: 1.4; }
       .mini-bar-wrap { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 7px 0 4px; }
-      .mini-bar-fill { height: 100%; border-radius: 99px; }
+      .mini-bar-fill { height: 100%; border-radius: 99px; width: 0%; }
 
       /* Risk Gauge */
-      .gauge-wrap { margin-top: 14px; }
+      .gauge-wrap { margin-top: 16px; }
       .gauge-track {
         height: 14px; border-radius: 99px; position: relative;
         background: linear-gradient(90deg, #10b981 0%, #10b981 40%, #f59e0b 40%, #f59e0b 70%, #ef4444 70%, #ef4444 100%);
       }
       .gauge-marker {
-        position: absolute; top: -4px; width: 10px; height: 22px;
+        position: absolute; top: -4px; left: 0%; width: 10px; height: 22px;
         background: #0f172a; border: 2px solid #ffffff; border-radius: 4px;
         transform: translateX(-50%);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.4);
       }
       .gauge-labels {
-        display: flex; justify-content: space-between; font-size: 11.5px; color: #64748b; margin-top: 5px;
+        display: flex; justify-content: space-between; font-size: 11.5px; color: #64748b; margin-top: 6px;
       }
 
       /* 3 Module Metric Cards */
@@ -200,7 +294,7 @@ st.markdown(
       .metric-note { font-size: 12.5px; color: #475569; line-height: 1.45; }
 
       /* Clean Tables & Tags */
-      .clean-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+      .clean-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; background: #ffffff; }
       .clean-table th, .clean-table td { text-align: left; padding: 8px 9px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
       .clean-table th { background: #f8fafc; font-size: 12px; color: #475569; font-weight: 700; }
       .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 700; }
@@ -229,8 +323,7 @@ st.markdown(
         .metrics-row { grid-template-columns: 1fr; }
       }
     </style>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
@@ -328,7 +421,7 @@ if "last_result" not in st.session_state:
 # ---------------------------------------------------------------------------
 # Top Navigation Bar (Matches Local frontend/index.html)
 # ---------------------------------------------------------------------------
-st.markdown(
+render_html(
     f"""
     <div class="topbar">
       <div>
@@ -337,18 +430,16 @@ st.markdown(
       </div>
       <div class="session-pill">Scans: {st.session_state['scan_count']}</div>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 # ---------------------------------------------------------------------------
 # White Input Card
 # ---------------------------------------------------------------------------
 with st.container(border=True):
-    st.markdown('<div class="card-h2">Email Threat Analyzer</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="hint">Choose a sample email, upload a <code>.eml</code> file, or paste any email to watch how FETRAC-GX detects if it is genuine or malicious.</p>',
-        unsafe_allow_html=True,
+    render_html('<div class="card-h2">Email Threat Analyzer</div>')
+    render_html(
+        '<p class="hint">Choose a sample email, upload a <code>.eml</code> file, or paste any email to watch how FETRAC-GX detects if it is genuine or malicious.</p>'
     )
 
     c1, c2 = st.columns([1.3, 1])
@@ -401,7 +492,7 @@ if analyze_clicked:
         st.rerun()
 
 # ---------------------------------------------------------------------------
-# Neatly Arranged White Result Cards
+# Neatly Arranged White Result Cards (with Smooth Keyframe Animations)
 # ---------------------------------------------------------------------------
 res = st.session_state.get("last_result")
 if res:
@@ -416,9 +507,33 @@ if res:
     sc_pct = int(round(m2["score"] * 100))
     sh_pct = int(round(m3["score"] * 100))
     pii_total = sum(m1["pii_masked"]["counts"].values()) if isinstance(m1["pii_masked"].get("counts"), dict) else 0
+    gauge_pos = min(max(risk_pct, 1), 99)
+    anim_id = res["id"].replace("-", "")
+
+    # Dynamic per-scan keyframes so animations smoothly replay on every scan
+    render_html(
+        f"""
+        <style>
+          @keyframes bar1_{anim_id} {{ from {{ width: 0%; }} to {{ width: 100%; }} }}
+          @keyframes bar2_{anim_id} {{ from {{ width: 0%; }} to {{ width: {sc_pct}%; }} }}
+          @keyframes bar3_{anim_id} {{ from {{ width: 0%; }} to {{ width: {max(sh_pct, 12)}%; }} }}
+          @keyframes bar4_{anim_id} {{ from {{ width: 0%; }} to {{ width: {risk_pct}%; }} }}
+          @keyframes slide_{anim_id} {{
+            0%   {{ left: 0%; transform: translateX(-50%) scale(0.9); }}
+            80%  {{ left: {gauge_pos}%; transform: translateX(-50%) scale(1.12); }}
+            100% {{ left: {gauge_pos}%; transform: translateX(-50%) scale(1.0); }}
+          }}
+          .b1-{anim_id} {{ animation: bar1_{anim_id} 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards; }}
+          .b2-{anim_id} {{ animation: bar2_{anim_id} 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.20s forwards; }}
+          .b3-{anim_id} {{ animation: bar3_{anim_id} 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards; }}
+          .b4-{anim_id} {{ animation: bar4_{anim_id} 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.50s forwards; }}
+          .gm-{anim_id} {{ animation: slide_{anim_id} 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.30s forwards; }}
+        </style>
+        """
+    )
 
     # 1. Verdict Banner
-    st.markdown(
+    render_html(
         f"""
         <div class="verdict-box verdict-{verdict}">
           <div style="flex:1;">
@@ -430,11 +545,10 @@ if res:
           </div>
           <div class="verdict-score">{risk_pct}% Risk</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
-    # 2. Internal Pipeline Visualizer Card + Risk Gauge
+    # 2. Internal Pipeline Visualizer Card + Animated Risk Gauge
     m2_cls = "done-danger" if sc_pct >= 65 else ("done-warn" if sc_pct >= 35 else "done-safe")
     m2_bar = "#ef4444" if sc_pct >= 65 else ("#f59e0b" if sc_pct >= 35 else "#10b981")
     m3_cls = "done-danger" if m3["failed_checks"] >= 3 else ("done-warn" if m3["failed_checks"] >= 1 else "done-safe")
@@ -442,7 +556,7 @@ if res:
     m6_cls = "done-danger" if verdict == "malicious" else ("done-warn" if verdict == "suspicious" else "done-safe")
     m6_bar = "#ef4444" if verdict == "malicious" else ("#f59e0b" if verdict == "suspicious" else "#10b981")
 
-    st.markdown(
+    render_html(
         f"""
         <div class="white-card">
           <div class="card-h3">How FETRAC-GX Detected This Email (Internal Pipeline)</div>
@@ -450,31 +564,31 @@ if res:
             <div class="step-card done-neutral">
               <div class="step-badge">Step 1 • M1</div>
               <div class="step-title">Acquisition</div>
-              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:100%; background:#6366f1;"></div></div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill b1-{anim_id}" style="background:#6366f1;"></div></div>
               <div class="step-info">{len(m1['urls'])} URL(s), {len(m1['attachments'])} file(s), {pii_total} PII masked.</div>
             </div>
             <div class="step-card {m2_cls}">
               <div class="step-badge">Step 2 • M2</div>
               <div class="step-title">Content &amp; BEC AI</div>
-              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:{sc_pct}%; background:{m2_bar};"></div></div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill b2-{anim_id}" style="background:{m2_bar};"></div></div>
               <div class="step-info">Content risk s_c = {sc_pct}% (ML {round(m2['ml_probability']*100)}%).</div>
             </div>
             <div class="step-card {m3_cls}">
               <div class="step-badge">Step 3 • M3 &amp; M4</div>
               <div class="step-title">Headers &amp; Origin</div>
-              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:{max(sh_pct, 12)}%; background:{m3_bar};"></div></div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill b3-{anim_id}" style="background:{m3_bar};"></div></div>
               <div class="step-info">{m3['failed_checks']}/6 checks failed • Origin C_o = {m4['origin_confidence']:.2f}.</div>
             </div>
             <div class="step-card {m6_cls}">
               <div class="step-badge">Step 4 • M6</div>
               <div class="step-title">Risk Fusion</div>
-              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:{risk_pct}%; background:{m6_bar};"></div></div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill b4-{anim_id}" style="background:{m6_bar};"></div></div>
               <div class="step-info">Fused Risk R = {risk_pct}% → {verdict.upper()}.</div>
             </div>
           </div>
           <div class="gauge-wrap">
             <div class="gauge-track">
-              <div class="gauge-marker" style="left:{min(max(risk_pct, 1), 99)}%;"></div>
+              <div class="gauge-marker gm-{anim_id}"></div>
             </div>
             <div class="gauge-labels">
               <span>0% Benign (&lt;40%)</span>
@@ -484,8 +598,7 @@ if res:
             </div>
           </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     # 3. Three Module Summary Cards
@@ -502,10 +615,9 @@ if res:
                 f'</div>'
             )
         cards_html += "</div>"
-        st.markdown(cards_html, unsafe_allow_html=True)
+        render_html(cards_html)
 
     # 4. Technical Evidence White Card (SHAP + 6-Check Headers + M4 Hops + M1 Digest)
-    # Build SHAP HTML
     tokens = m2.get("token_shap", [])
     if tokens:
         shap_html = "".join(
@@ -516,7 +628,6 @@ if res:
     else:
         shap_html = '<span class="hint">No strong token attributions for this email.</span>'
 
-    # Build M3 Table HTML
     m3_rows = ""
     for chk in m3.get("checks", []):
         status = chk.get("status", "unknown")
@@ -528,7 +639,6 @@ if res:
             f"<td>{html.escape(chk['detail'])}</td></tr>"
         )
 
-    # Build M4 Hop Table HTML
     hops = m4.get("hop_chain", [])
     if hops:
         hop_rows = ""
@@ -550,29 +660,24 @@ if res:
     else:
         m4_html = '<p class="hint">No raw SMTP Received headers were present (content-first adaptive fusion applied).</p>'
 
-    st.markdown(
+    render_html(
         f"""
         <div class="white-card">
           <div class="card-h3">Detailed Forensic Evidence</div>
-
           <div class="card-h4">M2 — Top Word Signals (Linear SHAP)</div>
           <div>{shap_html}</div>
-
           <div class="card-h4">M3 — Six-Check Header Authentication (s_h = {m3['score']:.2f})</div>
           <table class="clean-table">
             <thead><tr><th style="width:28%;">Check</th><th style="width:14%;">Status</th><th>Detail</th></tr></thead>
             <tbody>{m3_rows}</tbody>
           </table>
-
           <div class="card-h4">M4 — Origin Hop-Trust Chain (C_o = {m4['origin_confidence']:.2f} • {html.escape(str(m4['country']))})</div>
           {m4_html}
-
           <div class="card-h4">M1 — SHA-256 Digest &amp; PII-Masked Preview</div>
           <div class="code-line">Original Email SHA-256: {html.escape(m1['sha256_raw'])}</div>
           <div class="preview-box">{html.escape(m1['pii_masked']['body'])}</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     st.download_button(
