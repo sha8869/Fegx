@@ -1,5 +1,6 @@
 """
 FETRAC-GX — AI-Based Email Threat Detection & Forensic Traceability (Streamlit Edition)
+Matches the clean white, neatly arranged local frontend layout.
 Run locally:  streamlit run streamlit_app.py
 Deploy:       Streamlit Community Cloud (entrypoint: streamlit_app.py)
 """
@@ -9,7 +10,6 @@ import json
 import time
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Dict, List
 
 import streamlit as st
@@ -24,108 +24,210 @@ from backend.modules.m5_graph_stub import correlate_campaign_stub
 from backend.modules.m6_fusion import compute_verdict
 
 # ---------------------------------------------------------------------------
-# Page Config & Clean Human-Designed Styling
+# Page Config & Exact Local White Card Styling
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="FETRAC-GX — Email Threat Analyzer",
+    page_title="FETRAC-GX — Email Threat Detection System",
     page_icon="🛡️",
-    layout="wide",
+    layout="centered",
     initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
-      .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 1120px; }
-      .hero-box {
-        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      /* Force clean light/white look matching local frontend/index.html */
+      .stApp {
+        background-color: #f1f5f9 !important;
+        color: #1e293b !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      header[data-testid="stHeader"] { background: transparent !important; }
+      .block-container {
+        max-width: 980px !important;
+        padding-top: 1.2rem !important;
+        padding-bottom: 3rem !important;
+      }
+
+      /* Topbar matching local indigo gradient */
+      .topbar {
+        background: linear-gradient(90deg, #1e3a8a, #2563eb);
         color: #ffffff;
-        padding: 1.4rem 1.8rem;
-        border-radius: 14px;
-        margin-bottom: 1.2rem;
+        padding: 15px 22px;
+        border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 18px;
       }
-      .hero-title { font-size: 1.75rem; font-weight: 800; margin: 0 0 0.25rem 0; letter-spacing: -0.01em; }
-      .hero-sub { font-size: 0.98rem; color: #cbd5e1; margin: 0; }
-      .verdict-card {
-        border-radius: 14px;
-        padding: 1.2rem 1.5rem;
-        margin: 0.8rem 0 1rem 0;
-        border: 1.5px solid #e2e8f0;
+      .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; color: #ffffff; }
+      .sub { font-size: 12.5px; color: #dbeafe; margin-top: 2px; }
+      .session-pill {
+        font-size: 12.5px; font-weight: 600;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        padding: 5px 12px; border-radius: 6px;
       }
-      .verdict-benign { background: #f0fdf4; border-color: #22c55e; }
-      .verdict-suspicious { background: #fffbeb; border-color: #f59e0b; }
+
+      /* Crisp white cards */
+      .white-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+      .card-h2 { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 4px 0; }
+      .card-h3 { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0; }
+      .card-h4 { font-size: 13.5px; font-weight: 700; color: #334155; margin: 12px 0 6px 0; }
+      .hint { font-size: 13px; color: #64748b; margin: 0 0 10px 0; }
+
+      /* Clean white Streamlit widget overrides */
+      div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        padding: 16px 18px !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+      textarea {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        font-family: Consolas, Menlo, monospace !important;
+        font-size: 12.5px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+      }
+      div[data-baseweb="select"] > div {
+        background-color: #ffffff !important;
+        border-color: #cbd5e1 !important;
+      }
+      .stButton > button[kind="primary"] {
+        background-color: #2563eb !important;
+        border-color: #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        border-radius: 6px !important;
+      }
+      .stButton > button[kind="primary"]:hover {
+        background-color: #1d4ed8 !important;
+      }
+      .stButton > button[kind="secondary"], .stDownloadButton > button {
+        background-color: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #1e293b !important;
+        font-weight: 600 !important;
+        border-radius: 6px !important;
+      }
+
+      /* Verdict Banner */
+      .verdict-box {
+        display: flex; justify-content: space-between; align-items: center; gap: 14px;
+        padding: 16px 20px; border-radius: 8px; border: 2px solid #cbd5e1; margin: 14px 0;
+      }
       .verdict-malicious { background: #fef2f2; border-color: #ef4444; }
-      .verdict-badge {
-        display: inline-block;
-        padding: 0.25rem 0.75rem;
-        border-radius: 999px;
-        font-weight: 800;
-        font-size: 0.85rem;
-        letter-spacing: 0.04em;
-        color: #ffffff;
+      .verdict-suspicious { background: #fffbeb; border-color: #f59e0b; }
+      .verdict-benign { background: #ecfdf5; border-color: #10b981; }
+      .verdict-heading { font-size: 19px; font-weight: 800; }
+      .verdict-malicious .verdict-heading { color: #b91c1c; }
+      .verdict-suspicious .verdict-heading { color: #b45309; }
+      .verdict-benign .verdict-heading { color: #047857; }
+      .verdict-score {
+        font-size: 22px; font-weight: 800; white-space: nowrap; color: #0f172a;
+        padding: 6px 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(15, 23, 42, 0.08);
       }
-      .badge-benign { background: #16a34a; }
-      .badge-suspicious { background: #d97706; }
-      .badge-malicious { background: #dc2626; }
-      .gauge-track {
-        width: 100%;
-        height: 14px;
-        background: linear-gradient(90deg, #22c55e 0%, #22c55e 39%, #f59e0b 40%, #f59e0b 69%, #ef4444 70%, #ef4444 100%);
-        border-radius: 999px;
-        position: relative;
-        margin: 0.75rem 0 0.35rem 0;
-      }
-      .gauge-marker {
-        position: absolute;
-        top: -5px;
-        width: 6px;
-        height: 24px;
-        background: #0f172a;
-        border: 2px solid #ffffff;
-        border-radius: 4px;
-        transform: translateX(-50%);
+      .meta { font-size: 12px; color: #475569; margin-top: 4px; }
+
+      /* 4-Step Pipeline Visualizer */
+      .pipeline-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-top: 10px;
       }
       .step-card {
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        border-top: 3.5px solid #2563eb;
-        border-radius: 10px;
-        padding: 0.8rem 0.9rem;
-        height: 100%;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 7px;
+        padding: 11px 12px;
       }
-      .step-num { font-size: 0.75rem; font-weight: 700; color: #2563eb; text-transform: uppercase; }
-      .step-title { font-size: 0.96rem; font-weight: 700; color: #0f172a; margin: 0.15rem 0 0.3rem 0; }
-      .step-desc { font-size: 0.84rem; color: #475569; margin: 0; line-height: 1.4; }
-      .reason-card {
-        border-radius: 10px;
-        padding: 0.9rem 1.05rem;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        height: 100%;
+      .done-safe { border-color: #10b981; background: #ecfdf5; }
+      .done-warn { border-color: #f59e0b; background: #fffbeb; }
+      .done-danger { border-color: #ef4444; background: #fef2f2; }
+      .done-neutral { border-color: #6366f1; background: #eef2ff; }
+      .step-badge {
+        display: inline-block; font-size: 11px; font-weight: 700;
+        padding: 1px 7px; border-radius: 4px; background: rgba(255,255,255,0.8);
+        color: #334155; margin-bottom: 5px;
       }
-      .reason-danger { border-left: 4px solid #dc2626; background: #fef2f2; }
-      .reason-warn { border-left: 4px solid #d97706; background: #fffbeb; }
-      .reason-safe { border-left: 4px solid #16a34a; background: #f0fdf4; }
-      .shap-chip {
-        display: inline-block;
-        padding: 0.22rem 0.6rem;
-        margin: 0.2rem 0.25rem 0.2rem 0;
-        border-radius: 999px;
-        font-size: 0.84rem;
-        font-weight: 600;
+      .step-title { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 3px; }
+      .step-info { font-size: 12px; color: #475569; line-height: 1.4; }
+      .mini-bar-wrap { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 7px 0 4px; }
+      .mini-bar-fill { height: 100%; border-radius: 99px; }
+
+      /* Risk Gauge */
+      .gauge-wrap { margin-top: 14px; }
+      .gauge-track {
+        height: 14px; border-radius: 99px; position: relative;
+        background: linear-gradient(90deg, #10b981 0%, #10b981 40%, #f59e0b 40%, #f59e0b 70%, #ef4444 70%, #ef4444 100%);
       }
-      .shap-risk { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-      .shap-safe { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-      .chk-pill {
-        border-radius: 8px;
-        padding: 0.55rem 0.75rem;
-        margin-bottom: 0.45rem;
-        font-size: 0.86rem;
-        border: 1px solid #e2e8f0;
+      .gauge-marker {
+        position: absolute; top: -4px; width: 10px; height: 22px;
+        background: #0f172a; border: 2px solid #ffffff; border-radius: 4px;
+        transform: translateX(-50%);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
       }
-      .chk-pass { background: #f0fdf4; border-color: #86efac; color: #166534; }
-      .chk-fail { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-      .chk-unknown { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+      .gauge-labels {
+        display: flex; justify-content: space-between; font-size: 11.5px; color: #64748b; margin-top: 5px;
+      }
+
+      /* 3 Module Metric Cards */
+      .metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+      .metric-card {
+        background: #ffffff; border: 1px solid #cbd5e1; border-top: 4px solid #3b82f6;
+        border-radius: 7px; padding: 12px 14px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+      .st-danger { border-top-color: #ef4444; }
+      .st-warn { border-top-color: #f59e0b; }
+      .st-safe { border-top-color: #10b981; }
+      .metric-title { font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+      .metric-val { font-size: 17px; font-weight: 700; margin: 4px 0; color: #0f172a; }
+      .metric-note { font-size: 12.5px; color: #475569; line-height: 1.45; }
+
+      /* Clean Tables & Tags */
+      .clean-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+      .clean-table th, .clean-table td { text-align: left; padding: 8px 9px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+      .clean-table th { background: #f8fafc; font-size: 12px; color: #475569; font-weight: 700; }
+      .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 700; }
+      .tag-pass { background: #d1fae5; color: #065f46; }
+      .tag-fail { background: #fee2e2; color: #991b1b; }
+      .tag-muted { background: #e2e8f0; color: #334155; }
+      .token-pill {
+        display: inline-block; padding: 3px 8px; margin: 3px; border-radius: 5px;
+        font-family: Consolas, monospace; font-size: 12px; font-weight: 600;
+      }
+      .tok-risk { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+      .tok-safe { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+      .code-line {
+        background: #f8fafc; border: 1px solid #e2e8f0; padding: 7px 10px;
+        border-radius: 5px; font-size: 12px; word-break: break-all; margin-bottom: 8px;
+        font-family: Consolas, monospace; color: #0f172a;
+      }
+      .preview-box {
+        background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px;
+        border-radius: 5px; font-size: 12px; white-space: pre-wrap; max-height: 180px;
+        overflow-y: auto; color: #334155; font-family: Consolas, monospace;
+      }
+
+      @media (max-width: 760px) {
+        .pipeline-grid { grid-template-columns: repeat(2, 1fr); }
+        .metrics-row { grid-template-columns: 1fr; }
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -205,83 +307,101 @@ def run_fetrac_pipeline(raw_email: str, source_tag: str = "paste") -> Dict[str, 
             }
         )
     except Exception:
-        # Read-only or ephemeral cloud environments still return full analysis cleanly
         pass
 
     return result
 
 
 # ---------------------------------------------------------------------------
-# Header
+# Session State Initialization
+# ---------------------------------------------------------------------------
+samples = load_sample_emails()
+sample_map = {s["label"]: s for s in samples}
+
+if "scan_count" not in st.session_state:
+    st.session_state["scan_count"] = 0
+if "raw_email_text" not in st.session_state:
+    st.session_state["raw_email_text"] = ""
+if "last_result" not in st.session_state:
+    st.session_state["last_result"] = None
+
+# ---------------------------------------------------------------------------
+# Top Navigation Bar (Matches Local frontend/index.html)
 # ---------------------------------------------------------------------------
 st.markdown(
-    """
-    <div class="hero-box">
-      <p class="hero-title">FETRAC-GX — Email Threat &amp; Forensic Analyzer</p>
-      <p class="hero-sub">
-        Hybrid Content &amp; BEC AI (TF-IDF + Logistic Regression + SHAP)  •  6-Check Header Auth  •  Hop-Trust Origin Tracing  •  Calibrated Risk Fusion
-      </p>
+    f"""
+    <div class="topbar">
+      <div>
+        <div class="brand">FETRAC-GX</div>
+        <div class="sub">AI-Based Email Threat Detection &amp; Forensic Traceability System</div>
+      </div>
+      <div class="session-pill">Scans: {st.session_state['scan_count']}</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 # ---------------------------------------------------------------------------
-# Input Section (Sample Selector + Upload + Paste)
+# White Input Card
 # ---------------------------------------------------------------------------
-samples = load_sample_emails()
-sample_map = {s["label"]: s for s in samples}
-
-if "raw_email_text" not in st.session_state:
-    st.session_state["raw_email_text"] = samples[0]["raw"] if samples else ""
-if "last_result" not in st.session_state:
-    st.session_state["last_result"] = None
-
-col_s1, col_s2 = st.columns([2, 1])
-with col_s1:
-    chosen_label = st.selectbox(
-        "Load a sample test email (25 included)",
-        options=["-- Select a sample email --"] + list(sample_map.keys()),
-        index=0,
+with st.container(border=True):
+    st.markdown('<div class="card-h2">Email Threat Analyzer</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="hint">Choose a sample email, upload a <code>.eml</code> file, or paste any email to watch how FETRAC-GX detects if it is genuine or malicious.</p>',
+        unsafe_allow_html=True,
     )
-    if chosen_label != "-- Select a sample email --":
-        if st.session_state.get("active_sample") != chosen_label:
-            st.session_state["active_sample"] = chosen_label
-            st.session_state["raw_email_text"] = sample_map[chosen_label]["raw"]
 
-with col_s2:
-    uploaded = st.file_uploader("Or upload a .eml / .txt file", type=["eml", "txt"])
-    if uploaded is not None:
-        file_bytes = uploaded.getvalue().decode("utf-8", errors="replace")
-        if file_bytes.strip():
-            st.session_state["raw_email_text"] = file_bytes
-            st.session_state["active_sample"] = uploaded.name
+    c1, c2 = st.columns([1.3, 1])
+    with c1:
+        chosen_label = st.selectbox(
+            "Test sample (25 emails):",
+            options=["-- Select sample email --"] + list(sample_map.keys()),
+            index=0,
+        )
+        if chosen_label != "-- Select sample email --":
+            if st.session_state.get("active_sample") != chosen_label:
+                st.session_state["active_sample"] = chosen_label
+                st.session_state["raw_email_text"] = sample_map[chosen_label]["raw"]
 
-raw_input = st.text_area(
-    "Raw Email Content (Headers + Body)",
-    key="raw_email_text",
-    height=210,
-    placeholder="Paste raw email headers and body here...",
-)
+    with c2:
+        uploaded = st.file_uploader("Or upload .eml / .txt:", type=["eml", "txt"])
+        if uploaded is not None:
+            file_bytes = uploaded.getvalue().decode("utf-8", errors="replace")
+            if file_bytes.strip() and st.session_state.get("active_sample") != uploaded.name:
+                st.session_state["raw_email_text"] = file_bytes
+                st.session_state["active_sample"] = uploaded.name
 
-col_btn1, col_btn2 = st.columns([1, 5])
-with col_btn1:
-    analyze_clicked = st.button("Analyze Email", type="primary", use_container_width=True)
-with col_btn2:
-    if st.button("Clear", use_container_width=False):
-        st.session_state["raw_email_text"] = ""
-        st.session_state["last_result"] = None
-        st.rerun()
+    raw_input = st.text_area(
+        "Raw Email (From, To, Subject, Body — raw server headers optional)",
+        key="raw_email_text",
+        height=205,
+        placeholder="Paste email here (From, To, Subject, Body — raw server headers optional)...",
+        label_visibility="collapsed",
+    )
+
+    b1, b2, _ = st.columns([1.2, 0.8, 3])
+    with b1:
+        analyze_clicked = st.button("Analyze Email", type="primary", use_container_width=True)
+    with b2:
+        clear_clicked = st.button("Clear", type="secondary", use_container_width=True)
+
+if clear_clicked:
+    st.session_state["raw_email_text"] = ""
+    st.session_state["last_result"] = None
+    st.session_state["active_sample"] = None
+    st.rerun()
 
 if analyze_clicked:
     if len(raw_input.strip()) < 5:
-        st.warning("Please paste an email or select a sample before analyzing.")
+        st.warning("Please paste an email or choose a sample email first.")
     else:
-        source_name = st.session_state.get("active_sample", "paste")
-        st.session_state["last_result"] = run_fetrac_pipeline(raw_input, source_tag=source_name)
+        src_name = st.session_state.get("active_sample") or "paste"
+        st.session_state["last_result"] = run_fetrac_pipeline(raw_input, source_tag=src_name)
+        st.session_state["scan_count"] += 1
+        st.rerun()
 
 # ---------------------------------------------------------------------------
-# Results Display
+# Neatly Arranged White Result Cards
 # ---------------------------------------------------------------------------
 res = st.session_state.get("last_result")
 if res:
@@ -293,37 +413,163 @@ if res:
 
     verdict = m6["verdict"]
     risk_pct = int(round(m6["risk_score"] * 100))
-    v_cls = f"verdict-{verdict}"
-    b_cls = f"badge-{verdict}"
+    sc_pct = int(round(m2["score"] * 100))
+    sh_pct = int(round(m3["score"] * 100))
+    pii_total = sum(m1["pii_masked"]["counts"].values()) if isinstance(m1["pii_masked"].get("counts"), dict) else 0
 
-    # Verdict Banner & 0-100% Risk Gauge
+    # 1. Verdict Banner
     st.markdown(
         f"""
-        <div class="verdict-card {v_cls}">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div>
-              <span class="verdict-badge {b_cls}">{verdict.upper()}</span>
-              <span style="font-size:1.15rem; font-weight:700; color:#0f172a; margin-left:10px;">
-                {html.escape(m6.get('friendly_label', verdict.title()))}
-              </span>
-              <div style="font-size:0.88rem; color:#475569; margin-top:4px;">
-                Scan ID: <code>{res['id']}</code>  •  Latency: <strong>{res['latency_ms']} ms</strong>  •  Mode: <code>{html.escape(m6.get('fusion_mode', 'standard'))}</code>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:0.78rem; font-weight:700; color:#475569; text-transform:uppercase;">Calibrated Risk R</div>
-              <div style="font-size:2rem; font-weight:800; color:#0f172a; line-height:1.1;">{risk_pct}%</div>
+        <div class="verdict-box verdict-{verdict}">
+          <div style="flex:1;">
+            <div class="verdict-heading">{html.escape(m6.get('friendly_label', verdict.upper()))}</div>
+            <div style="font-size:13.5px; color:#1e293b; margin-top:2px;">{html.escape(m6.get('headline', ''))}</div>
+            <div class="meta">
+              Scan ID: <code>{res['id']}</code> &nbsp;•&nbsp; Latency: <strong>{res['latency_ms']} ms</strong> &nbsp;•&nbsp; Fusion Mode: <code>{html.escape(m6.get('fusion_mode', 'standard'))}</code>
             </div>
           </div>
-          <div class="gauge-track">
-            <div class="gauge-marker" style="left:{min(max(risk_pct, 1), 99)}%;"></div>
+          <div class="verdict-score">{risk_pct}% Risk</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 2. Internal Pipeline Visualizer Card + Risk Gauge
+    m2_cls = "done-danger" if sc_pct >= 65 else ("done-warn" if sc_pct >= 35 else "done-safe")
+    m2_bar = "#ef4444" if sc_pct >= 65 else ("#f59e0b" if sc_pct >= 35 else "#10b981")
+    m3_cls = "done-danger" if m3["failed_checks"] >= 3 else ("done-warn" if m3["failed_checks"] >= 1 else "done-safe")
+    m3_bar = "#ef4444" if m3["failed_checks"] >= 3 else ("#f59e0b" if m3["failed_checks"] >= 1 else "#10b981")
+    m6_cls = "done-danger" if verdict == "malicious" else ("done-warn" if verdict == "suspicious" else "done-safe")
+    m6_bar = "#ef4444" if verdict == "malicious" else ("#f59e0b" if verdict == "suspicious" else "#10b981")
+
+    st.markdown(
+        f"""
+        <div class="white-card">
+          <div class="card-h3">How FETRAC-GX Detected This Email (Internal Pipeline)</div>
+          <div class="pipeline-grid">
+            <div class="step-card done-neutral">
+              <div class="step-badge">Step 1 • M1</div>
+              <div class="step-title">Acquisition</div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:100%; background:#6366f1;"></div></div>
+              <div class="step-info">{len(m1['urls'])} URL(s), {len(m1['attachments'])} file(s), {pii_total} PII masked.</div>
+            </div>
+            <div class="step-card {m2_cls}">
+              <div class="step-badge">Step 2 • M2</div>
+              <div class="step-title">Content &amp; BEC AI</div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:{sc_pct}%; background:{m2_bar};"></div></div>
+              <div class="step-info">Content risk s_c = {sc_pct}% (ML {round(m2['ml_probability']*100)}%).</div>
+            </div>
+            <div class="step-card {m3_cls}">
+              <div class="step-badge">Step 3 • M3 &amp; M4</div>
+              <div class="step-title">Headers &amp; Origin</div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:{max(sh_pct, 12)}%; background:{m3_bar};"></div></div>
+              <div class="step-info">{m3['failed_checks']}/6 checks failed • Origin C_o = {m4['origin_confidence']:.2f}.</div>
+            </div>
+            <div class="step-card {m6_cls}">
+              <div class="step-badge">Step 4 • M6</div>
+              <div class="step-title">Risk Fusion</div>
+              <div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:{risk_pct}%; background:{m6_bar};"></div></div>
+              <div class="step-info">Fused Risk R = {risk_pct}% → {verdict.upper()}.</div>
+            </div>
           </div>
-          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#475569;">
-            <span>0% Benign (&lt;40%)</span>
-            <span>40% Suspicious (40–69%)</span>
-            <span>70% Malicious (≥70%)</span>
-            <span>100%</span>
+          <div class="gauge-wrap">
+            <div class="gauge-track">
+              <div class="gauge-marker" style="left:{min(max(risk_pct, 1), 99)}%;"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>0% Benign (&lt;40%)</span>
+              <span>40% Suspicious (40–69%)</span>
+              <span>70% Malicious (≥70%)</span>
+              <span>100%</span>
+            </div>
           </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 3. Three Module Summary Cards
+    cards = m6.get("simple_cards", [])
+    if cards:
+        cards_html = '<div class="metrics-row">'
+        for card in cards:
+            st_cls = "st-danger" if card.get("status") == "danger" else ("st-warn" if card.get("status") == "warn" else "st-safe")
+            cards_html += (
+                f'<div class="metric-card {st_cls}">'
+                f'<div class="metric-title">{html.escape(card.get("title", ""))}</div>'
+                f'<div class="metric-val">{html.escape(card.get("badge", ""))}</div>'
+                f'<div class="metric-note">{html.escape(card.get("summary", ""))}</div>'
+                f'</div>'
+            )
+        cards_html += "</div>"
+        st.markdown(cards_html, unsafe_allow_html=True)
+
+    # 4. Technical Evidence White Card (SHAP + 6-Check Headers + M4 Hops + M1 Digest)
+    # Build SHAP HTML
+    tokens = m2.get("token_shap", [])
+    if tokens:
+        shap_html = "".join(
+            f'<span class="token-pill {"tok-risk" if t["shap_value"] >= 0 else "tok-safe"}">'
+            f'{html.escape(t["token"])} ({"+" if t["shap_value"] >= 0 else ""}{t["shap_value"]:.3f})</span>'
+            for t in tokens[:12]
+        )
+    else:
+        shap_html = '<span class="hint">No strong token attributions for this email.</span>'
+
+    # Build M3 Table HTML
+    m3_rows = ""
+    for chk in m3.get("checks", []):
+        status = chk.get("status", "unknown")
+        tag_cls = "tag-pass" if status == "pass" else ("tag-fail" if status == "fail" else "tag-muted")
+        tag_txt = "PASS" if status == "pass" else ("FAIL" if status == "fail" else "N/A")
+        m3_rows += (
+            f"<tr><td><strong>{html.escape(chk['name'])}</strong></td>"
+            f'<td><span class="tag {tag_cls}">{tag_txt}</span></td>'
+            f"<td>{html.escape(chk['detail'])}</td></tr>"
+        )
+
+    # Build M4 Hop Table HTML
+    hops = m4.get("hop_chain", [])
+    if hops:
+        hop_rows = ""
+        for h in hops:
+            star = " ★ j*" if h.get("is_earliest_reliable") else ""
+            hop_rows += (
+                f"<tr><td>Rc_{h['hop_index']}{star}</td>"
+                f"<td><code>{html.escape(str(h['ip']))}</code></td>"
+                f"<td>{h['consistency_c']}</td>"
+                f"<td><strong>{h['trust_T']}</strong></td>"
+                f"<td>{html.escape(str(h['city']))}, {html.escape(str(h['country']))} ({html.escape(str(h['asn']))})</td>"
+                f"<td>{html.escape(str(h['note']))}</td></tr>"
+            )
+        m4_html = (
+            '<table class="clean-table"><thead><tr>'
+            "<th>Hop</th><th>IP Address</th><th>c_i</th><th>Trust T</th><th>Location &amp; ASN</th><th>Notes</th>"
+            f"</tr></thead><tbody>{hop_rows}</tbody></table>"
+        )
+    else:
+        m4_html = '<p class="hint">No raw SMTP Received headers were present (content-first adaptive fusion applied).</p>'
+
+    st.markdown(
+        f"""
+        <div class="white-card">
+          <div class="card-h3">Detailed Forensic Evidence</div>
+
+          <div class="card-h4">M2 — Top Word Signals (Linear SHAP)</div>
+          <div>{shap_html}</div>
+
+          <div class="card-h4">M3 — Six-Check Header Authentication (s_h = {m3['score']:.2f})</div>
+          <table class="clean-table">
+            <thead><tr><th style="width:28%;">Check</th><th style="width:14%;">Status</th><th>Detail</th></tr></thead>
+            <tbody>{m3_rows}</tbody>
+          </table>
+
+          <div class="card-h4">M4 — Origin Hop-Trust Chain (C_o = {m4['origin_confidence']:.2f} • {html.escape(str(m4['country']))})</div>
+          {m4_html}
+
+          <div class="card-h4">M1 — SHA-256 Digest &amp; PII-Masked Preview</div>
+          <div class="code-line">Original Email SHA-256: {html.escape(m1['sha256_raw'])}</div>
+          <div class="preview-box">{html.escape(m1['pii_masked']['body'])}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -335,137 +581,3 @@ if res:
         file_name=f"FETRAC_GX_Report_{res['id']}.json",
         mime="application/json",
     )
-
-    # 4-Step Internal Pipeline Trace
-    st.subheader("Internal Pipeline Execution Trace")
-    pii_total = sum(m1["pii_masked"]["counts"].values()) if isinstance(m1["pii_masked"].get("counts"), dict) else 0
-    s1, s2, s3, s4 = st.columns(4)
-    with s1:
-        st.markdown(
-            f"""
-            <div class="step-card">
-              <div class="step-num">Step 1 • M1</div>
-              <div class="step-title">Acquisition &amp; Privacy</div>
-              <p class="step-desc">{len(m1['urls'])} URL(s), {len(m1['attachments'])} file(s), {pii_total} PII masked. SHA-256: <code>{m1['sha256_raw'][:10]}...</code></p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with s2:
-        st.markdown(
-            f"""
-            <div class="step-card">
-              <div class="step-num">Step 2 • M2</div>
-              <div class="step-title">Content &amp; BEC AI</div>
-              <p class="step-desc">ML prob = {round(m2['ml_probability']*100)}%, combined score <strong>s_c = {m2['score']:.2f}</strong> ({len(m2['rules_fired'])} cue(s)).</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with s3:
-        st.markdown(
-            f"""
-            <div class="step-card">
-              <div class="step-num">Step 3 • M3 &amp; M4</div>
-              <div class="step-title">Headers &amp; Origin</div>
-              <p class="step-desc">{m3['failed_checks']}/6 header checks failed (<strong>s_h = {m3['score']:.2f}</strong>). Origin trust <strong>C_o = {m4['origin_confidence']:.2f}</strong>.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with s4:
-        st.markdown(
-            f"""
-            <div class="step-card">
-              <div class="step-num">Step 4 • M6</div>
-              <div class="step-title">Risk Fusion</div>
-              <p class="step-desc">Fused Risk <strong>R = {risk_pct}%</strong> → <strong>{verdict.upper()}</strong>.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    # Plain-English Reason Cards
-    st.subheader("Why This Verdict Was Chosen")
-    cards = m6.get("simple_cards", [])
-    if cards:
-        cols = st.columns(len(cards))
-        for col, card in zip(cols, cards):
-            status = card.get("status", "safe")
-            cls = "reason-danger" if status == "danger" else ("reason-warn" if status == "warn" else "reason-safe")
-            with col:
-                st.markdown(
-                    f"""
-                    <div class="reason-card {cls}">
-                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                        <strong style="color:#0f172a;">{html.escape(card.get('title', ''))}</strong>
-                        <span style="font-size:0.78rem; font-weight:700; color:#334155;">{html.escape(card.get('badge', ''))}</span>
-                      </div>
-                      <p style="font-size:0.88rem; color:#334155; margin:0;">{html.escape(card.get('summary', ''))}</p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-
-    # M2 SHAP & M3 Header Checks
-    col_left, col_right = st.columns(2)
-    with col_left:
-        st.subheader("M2 — Top Word Signals (Linear SHAP)")
-        tokens = m2.get("token_shap", [])
-        if tokens:
-            chips_html = ""
-            for t in tokens[:12]:
-                val = t["shap_value"]
-                cls = "shap-risk" if val >= 0 else "shap-safe"
-                sign = "+" if val >= 0 else ""
-                chips_html += f'<span class="shap-chip {cls}">{html.escape(t["token"])} ({sign}{val:.3f})</span>'
-            st.markdown(chips_html, unsafe_allow_html=True)
-        else:
-            st.info("No strong token attributions for this message.")
-
-        if m2.get("plain_reasons"):
-            st.markdown("**Triggered Content Rules:**")
-            for r in m2["plain_reasons"]:
-                st.markdown(f"- {r}")
-
-    with col_right:
-        st.subheader(f"M3 — Six-Check Header Auth (s_h = {m3['score']:.2f})")
-        for chk in m3.get("checks", []):
-            status = chk.get("status", "unknown")
-            cls = "chk-pass" if status == "pass" else ("chk-fail" if status == "fail" else "chk-unknown")
-            icon = "PASS" if status == "pass" else ("FAIL" if status == "fail" else "N/A")
-            st.markdown(
-                f'<div class="chk-pill {cls}"><strong>[{icon}] {html.escape(chk["name"])}</strong> — {html.escape(chk["detail"])}</div>',
-                unsafe_allow_html=True,
-            )
-
-    # M4 Origin Hop-Trust Table
-    st.subheader(f"M4 — Origin Hop-Trust Chain (C_o = {m4['origin_confidence']:.2f}  |  Origin: {m4['country']})")
-    hops = m4.get("hop_chain", [])
-    if hops:
-        hop_rows = [
-            {
-                "Hop": f"Rc_{h['hop_index']}" + (" ★ j*" if h.get("is_earliest_reliable") else ""),
-                "IP Address": h["ip"],
-                "rDNS / Host": h["rdns"],
-                "Consistency (c_i)": h["consistency_c"],
-                "Trust T(Rc_i)": h["trust_T"],
-                "Location": f"{h['city']}, {h['country']}",
-                "ASN": h["asn"],
-                "Notes": h["note"],
-            }
-            for h in hops
-        ]
-        st.dataframe(hop_rows, use_container_width=True, hide_index=True)
-    else:
-        st.info("No raw SMTP Received headers were present in this pasted email (adaptive content-first fusion applied).")
-
-    # M1 SHA-256 & PII-Masked Preview
-    with st.expander("M1 — SHA-256 Digest & PII-Masked Preview"):
-        st.code(f"Original Raw Email SHA-256: {m1['sha256_raw']}", language="text")
-        st.text_area(
-            "PII-Masked Body Preview",
-            value=m1["pii_masked"]["body"],
-            height=150,
-            disabled=True,
-        )
